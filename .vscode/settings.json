@@ -1,0 +1,16 @@
+{
+  "terminal.integrated.env.windows": {
+    "PATH": "${workspaceFolder}\\.tools;C:\\xampp\\php;${env:PATH}"
+  },
+  "files.exclude": {
+    "**/vendor": true,
+    "**/var": true,
+    "**/assets": true,
+    "**/.tools": true,
+    "**/.rederive": true,
+    "**/public/bundles": true,
+    "**/compose.yaml": true,
+    "**/compose.override.yaml": true,
+    "**/importmap.php": true
+  }
+}

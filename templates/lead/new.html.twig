@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}Nouveau prospect | Mini-CRM{% endblock %}
+{% block body %}
+    <main class="container narrow">
+        <p class="eyebrow">Gestion des prospects</p>
+        <h1>Nouveau prospect</h1>
+        <section class="detail-card">{{ include('lead/_form.html.twig', {'button_label': 'Créer le prospect'}) }}</section>
+        <p><a href="{{ path('app_lead_index') }}">Retour à la liste</a></p>
+    </main>
+{% endblock %}

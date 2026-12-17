@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ lead.name }} | Mini-CRM{% endblock %}
+
+{% block body %}
+    <main class="container">
+        <p class="eyebrow">Fiche prospect</p>
+        <div class="page-heading">
+            <div><h1>{{ lead.name }}</h1><p>{{ lead.company ?: 'Entreprise non renseignée' }}</p></div>
+            <span class="status">{{ lead.status.value }}</span>
+        </div>
+        <section class="detail-card">
+            <dl>
+                <dt>E-mail</dt><dd>{{ lead.email ?: '—' }}</dd>
+                <dt>Téléphone</dt><dd>{{ lead.phone ?: '—' }}</dd>
+                <dt>Source</dt><dd>{{ lead.source.value }}</dd>
+                <dt>Commercial responsable</dt><dd>{{ lead.owner.name }}</dd>
+                <dt>Créé le</dt><dd>{{ lead.createdAt|date('d/m/Y H:i') }}</dd>
+            </dl>
+        </section>
+        <div class="actions">
+            <a class="button" href="{{ path('app_lead_index') }}">Retour à la liste</a>
+            <a class="button primary" href="{{ path('app_lead_edit', {id: lead.id}) }}">Modifier</a>
+            {{ include('lead/_delete_form.html.twig') }}
+        </div>
+    </main>
+{% endblock %}

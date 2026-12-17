@@ -1,0 +1,6 @@
+{{ form_start(form, { attr: { class: 'lead-form' } }) }}
+    {{ form_widget(form) }}
+    <div class="form-actions">
+        <button class="button primary" type="submit">{{ button_label|default('Enregistrer') }}</button>
+    </div>
+{{ form_end(form) }}

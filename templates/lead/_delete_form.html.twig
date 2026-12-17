@@ -1,0 +1,4 @@
+<form class="delete-form" method="post" action="{{ path('app_lead_delete', {'id': lead.id}) }}" onsubmit="return confirm('Supprimer ce prospect ?');">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ lead.id) }}">
+    <button class="button button-danger" type="submit">Supprimer le prospect</button>
+</form>

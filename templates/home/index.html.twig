@@ -1,0 +1,102 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accueil | Mini-CRM{% endblock %}
+
+{% block body %}
+<main class="container dashboard-container">
+    <section class="dashboard-top">
+        <div>
+            <p class="eyebrow">ESPACE COMMERCIAL · MINI-CRM</p>
+            <h1>Bonjour, {{ app.user.name }}.</h1>
+            <p class="dashboard-subtitle">Voici votre activité et les opportunités à suivre.</p>
+        </div>
+        <div class="dashboard-top-actions">
+            <a class="button" href="{{ path('app_lead_index') }}">Voir les prospects <span aria-hidden="true">→</span></a>
+            <a class="button primary" href="{{ path('app_lead_new') }}"><span aria-hidden="true">＋</span> Ajouter un prospect</a>
+        </div>
+    </section>
+
+    <section class="dashboard-grid" aria-label="Résumé de l'activité commerciale">
+        <article class="bento-card bento-hero">
+            <div class="hero-orb" aria-hidden="true"></div>
+            <div class="hero-content">
+                <span class="card-kicker">VOTRE PORTEFEUILLE</span>
+                <p class="hero-total"><strong>{{ stats.total }}</strong><span>prospect{{ stats.total > 1 ? 's' : '' }}</span></p>
+                <p class="hero-copy">Toutes vos opportunités, réunies au même endroit.</p>
+                <a class="hero-link" href="{{ path('app_lead_index') }}">Explorer le portefeuille <span aria-hidden="true">↗</span></a>
+            </div>
+            <span class="hero-orbit-label" aria-hidden="true">Suivi<br>commercial</span>
+        </article>
+
+        <article class="bento-card bento-stat stat-new">
+            <span class="stat-icon" aria-hidden="true">✳</span>
+            <span class="card-kicker">NOUVEAUX</span>
+            <strong class="stat-number">{{ stats.byStatus['Nouveau'] }}</strong>
+            <span class="stat-caption">à qualifier et contacter</span>
+        </article>
+
+        <article class="bento-card bento-stat stat-followup">
+            <span class="stat-icon" aria-hidden="true">↗</span>
+            <span class="card-kicker">EN COURS</span>
+            <strong class="stat-number">{{ stats.byStatus['En cours'] }}</strong>
+            <span class="stat-caption">opportunités en suivi</span>
+        </article>
+
+        <section class="bento-card recent-card">
+            <header class="card-heading">
+                <div>
+                    <span class="card-kicker">À GARDER EN VUE</span>
+                    <h2>Prospects récents</h2>
+                </div>
+                <a class="subtle-link" href="{{ path('app_lead_index') }}">Tout voir <span aria-hidden="true">→</span></a>
+            </header>
+
+            {% if recentLeads is not empty %}
+                <div class="recent-list">
+                    {% for lead in recentLeads %}
+                        <a class="prospect-row" href="{{ path('app_lead_show', {id: lead.id}) }}">
+                            <span class="prospect-avatar avatar-{{ loop.index }}">{{ lead.name|first|upper }}</span>
+                            <span class="prospect-copy">
+                                <strong>{{ lead.name }}</strong>
+                                <small>{% if lead.company %}{{ lead.company }}{% elseif lead.email %}{{ lead.email }}{% else %}Sans entreprise{% endif %}</small>
+                            </span>
+                            <span class="status-pill">{{ lead.status.value }}</span>
+                            <span class="row-arrow" aria-hidden="true">↗</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dashboard-empty">
+                    <span aria-hidden="true">✳</span>
+                    <p>Votre portefeuille est encore vide.</p>
+                    <a href="{{ path('app_lead_new') }}">Créer votre premier prospect</a>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="bento-card pipeline-card">
+            <header class="card-heading">
+                <div>
+                    <span class="card-kicker">VUE D’ENSEMBLE</span>
+                    <h2>Pipeline</h2>
+                </div>
+                <span class="pipeline-total">{{ stats.total }}</span>
+            </header>
+
+            <div class="pipeline-list">
+                {% for item in pipeline %}
+                    {% set percent = stats.total > 0 ? (item.count / stats.total * 100) : 0 %}
+                    <div class="pipeline-item">
+                        <div class="pipeline-label"><span>{{ item.label }}</span><strong>{{ item.count }}</strong></div>
+                        <div class="pipeline-track" role="meter" aria-label="{{ item.label }}" aria-valuemin="0" aria-valuemax="{{ stats.total }}" aria-valuenow="{{ item.count }}">
+                            <span style="width: {{ percent }}%"></span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <a class="pipeline-link" href="{{ path('app_lead_index') }}">Gérer les statuts <span aria-hidden="true">→</span></a>
+        </section>
+    </section>
+</main>
+{% endblock %}

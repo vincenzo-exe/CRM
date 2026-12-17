@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+{% block title %}Modifier {{ lead.name }} | Mini-CRM{% endblock %}
+{% block body %}
+    <main class="container narrow">
+        <p class="eyebrow">Gestion des prospects</p>
+        <h1>Modifier le prospect</h1>
+        <section class="detail-card">{{ include('lead/_form.html.twig', {'button_label': 'Enregistrer'}) }}</section>
+        <p><a href="{{ path('app_lead_show', {id: lead.id}) }}">Retour à la fiche</a></p>
+        {{ include('lead/_delete_form.html.twig') }}
+    </main>
+{% endblock %}
