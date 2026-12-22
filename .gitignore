@@ -14,3 +14,7 @@
 ###< phpunit/phpunit ###
 # Local development tools downloaded for this Windows workspace
 /.tools/
+
+.agents/
+.vscode/
+.redrive/

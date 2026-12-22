@@ -23,7 +23,7 @@ final class InteractionController extends AbstractController
     ): Response {
         $this->denyAccessUnlessGranted(LeadVoter::INTERACT, $lead);
 
-        $interaction = new Interaction();
+        $interaction = (new Interaction())->setLead($lead);
         $form = $this->createForm(InteractionFormType::class, $interaction);
         $form->handleRequest($request);
 
