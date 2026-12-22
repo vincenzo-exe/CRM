@@ -35,10 +35,7 @@ final class LeadRepository extends ServiceEntityRepository
             $counts[(string) $row['status']] = (int) $row['total'];
         }
 
-        return [
-            'total' => array_sum($counts),
-            'byStatus' => $counts,
-        ];
+        return ['total' => array_sum($counts), 'byStatus' => $counts];
     }
 
     /** @return list<Lead> */
@@ -68,10 +65,12 @@ final class LeadRepository extends ServiceEntityRepository
         if (!$isAdmin) {
             $query->andWhere('lead.owner = :owner')->setParameter('owner', $user);
         }
+
         if ($search !== '') {
-            $query->andWhere('LOWER(lead.name) LIKE :search OR LOWER(lead.company) LIKE :search')
+            $query->andWhere('(LOWER(lead.name) LIKE :search OR LOWER(lead.company) LIKE :search)')
                 ->setParameter('search', '%'.mb_strtolower($search).'%');
         }
+
         if ($status !== null) {
             $query->andWhere('lead.status = :status')->setParameter('status', $status);
         }

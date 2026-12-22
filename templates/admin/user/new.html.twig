@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel utilisateur | Mini-CRM{% endblock %}
+
+{% block body %}
+    <main class="container narrow">
+        <p class="eyebrow">Administration</p>
+        <h1>Ajouter un utilisateur</h1>
+        <section class="detail-card">{{ include('admin/user/_form.html.twig', {button_label: 'Créer le compte'}) }}</section>
+    </main>
+{% endblock %}

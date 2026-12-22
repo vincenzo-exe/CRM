@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel échange | Mini-CRM{% endblock %}
+
+{% block body %}
+    <main class="container narrow">
+        <p class="eyebrow">Historique du prospect</p>
+        <h1>Ajouter un échange</h1>
+        <p class="page-intro">Prospect : <strong>{{ lead.name }}</strong> · {{ lead.company ?: 'Entreprise non renseignée' }}</p>
+        <section class="detail-card">
+            {{ form_start(form, {attr: {class: 'lead-form'}}) }}
+                {{ form_widget(form) }}
+                <div class="form-actions">
+                    <button class="button primary" type="submit">Ajouter à l’historique</button>
+                    <a class="button" href="{{ path('app_lead_show', {id: lead.id}) }}">Annuler</a>
+                </div>
+            {{ form_end(form) }}
+        </section>
+    </main>
+{% endblock %}

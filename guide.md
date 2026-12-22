@@ -1,6 +1,6 @@
 # Mini-CRM — Complete Project Guide
 
-Purpose: understand how this application works, how its code is organized, what is implemented, and what is still missing from the cahier des charges.
+Purpose: understand how this application works, how its code is organized, what is implemented, and which cahier des charges requirements still need attention.
 
 Active project path: C:\xampp\htdocs\mini-crm  
 Environment found: PHP 8.2.12, Symfony CLI 5.23.0, Symfony 7.4 project, XAMPP MariaDB on port 3307, database mini_crm.
@@ -100,8 +100,11 @@ Generated and local-only folders are shown with their contents abbreviated. vend
     ├── src/
     │   ├── Command/CreateUserCommand.php
     │   ├── Controller/
+    │   │   ├── AdminUserController.php
     │   │   ├── HomeController.php
+    │   │   ├── InteractionController.php
     │   │   ├── LeadController.php
+    │   │   ├── RegistrationController.php
     │   │   └── SecurityController.php
     │   ├── Entity/
     │   │   ├── User.php
@@ -111,7 +114,10 @@ Generated and local-only folders are shown with their contents abbreviated. vend
     │   │   ├── InteractionType.php
     │   │   ├── LeadSource.php
     │   │   └── LeadStatus.php
-    │   ├── Form/LeadType.php
+    │   ├── Form/
+    │   │   ├── InteractionFormType.php
+    │   │   ├── LeadType.php
+    │   │   └── UserType.php
     │   ├── Repository/
     │   │   ├── InteractionRepository.php
     │   │   ├── LeadRepository.php
@@ -119,16 +125,26 @@ Generated and local-only folders are shown with their contents abbreviated. vend
     │   ├── Security/Voter/LeadVoter.php
     │   └── Kernel.php
     ├── templates/
+    │   ├── admin/user/
+    │   │   ├── _delete_form.html.twig
+    │   │   ├── _form.html.twig
+    │   │   ├── edit.html.twig
+    │   │   ├── index.html.twig
+    │   │   └── new.html.twig
     │   ├── base.html.twig
     │   ├── home/index.html.twig
-    │   ├── security/login.html.twig
-    │   └── lead/
-    │       ├── _delete_form.html.twig
-    │       ├── _form.html.twig
-    │       ├── edit.html.twig
-    │       ├── index.html.twig
-    │       ├── new.html.twig
-    │       └── show.html.twig
+    │   ├── interaction/
+    │   │   ├── _delete_form.html.twig
+    │   │   └── new.html.twig
+    │   ├── lead/
+    │   │   ├── _delete_form.html.twig
+    │   │   ├── _form.html.twig
+    │   │   ├── edit.html.twig
+    │   │   ├── index.html.twig
+    │   │   ├── new.html.twig
+    │   │   └── show.html.twig
+    │   ├── registration/register.html.twig
+    │   └── security/login.html.twig
     ├── tests/bootstrap.php
     ├── translations/                  # Empty feature translations so far
     ├── var/                           # Generated cache and logs
@@ -161,7 +177,7 @@ composer.json describes required packages. composer.lock records the exact resol
 - symfony/framework-bundle: core HTTP kernel, routing, controllers and services.
 - symfony/security-bundle: login, sessions, roles, password hashing and access decisions.
 - symfony/form: form construction and binding submitted values to entities.
-- symfony/validator: validation framework; robust CRM constraints still need to be defined.
+- symfony/validator: validates entity properties and form fields with server-side constraints.
 - symfony/twig-bundle, twig/twig, twig/extra-bundle: render pages and template helpers.
 - symfony/console: powers bin/console and the custom account command.
 - symfony/dotenv: reads .env defaults and local overrides.
@@ -213,7 +229,8 @@ Purpose: an account that can authenticate and own leads.
 - #[ORM\UniqueConstraint(... email ...)] prevents duplicate login emails.
 - implements UserInterface and PasswordAuthenticatedUserInterface promises Symfony the identity, role and password methods it requires.
 - $id is nullable before insertion; Id and GeneratedValue make it the generated primary key.
-- $name and $email are required strings with maximum lengths. Email also has the database uniqueness constraint.
+- $name and $email have explicit Symfony constraints for nonempty values, valid email syntax and database-compatible maximum lengths. UniqueEntity rejects an email already used by another account; the database unique index is a second layer of protection.
+- setName() trims whitespace. setEmail() trims and lowercases addresses so login and duplicate checks use a consistent form.
 - $roles is an array stored as JSON. getRoles() adds ROLE_USER to every account and removes duplicates. The stored business role distinguishes admins from commercials.
 - $password stores the encoded password hash. Symfony compares login attempts through its hasher.
 - $leads is the inverse side of User-to-Lead one-to-many; the foreign key is on Lead.
@@ -242,7 +259,8 @@ Purpose: a prospect with one owner and potentially many interactions.
 - getters and setters expose fields. Status/source getters return enum objects; Twig displays their .value.
 - addInteraction() avoids duplicate objects, adds it and sets its lead link.
 - removeInteraction() removes it from the collection; orphanRemoval can delete it on flush.
-- There are no explicit Symfony Assert constraints yet. Optional database columns, enum types and max lengths are not complete user-friendly validation.
+- name is required and has a maximum length. Email is optional, but when supplied must be a valid address. Phone/company have maximum lengths. The form repeats important checks with user-facing messages.
+- Owner is required by the database and has a NotNull validation constraint.
 
 ### src/Entity/Interaction.php
 
@@ -252,7 +270,8 @@ Purpose: represent a call, email or meeting attached to one prospect.
 - id is generated; type is an InteractionType enum; description is text; date is immutable; lead is a required relation.
 - Constructor sets interactionDate to now.
 - Getters/setters expose properties; Lead::addInteraction() uses setLead() to connect both sides.
-- This entity has no form/controller/routes/template, so interaction workflows are not available in the web app yet.
+- Description must not be blank and is limited to 5000 characters; interaction date and linked lead are required. The entity constraints protect writes beyond the normal HTML form.
+- InteractionFormType and InteractionController create records; the prospect detail page lists them; deletion is a CSRF-protected POST.
 
 ### Enums in src/Enum/
 
@@ -297,13 +316,11 @@ delete(): POST /leads/{id}. Voter checks DELETE. isCsrfTokenValid() verifies a l
 ### src/Form/LeadType.php
 
 - Imports Lead/User, source/status enums, Doctrine-backed EntityType and EnumType form classes.
-- buildForm() creates name, email, phone, company, source, and status fields.
-- French labels and placeholders guide the user; placeholders are not validation.
-- email, phone, company are optional in the form.
-- EnumType turns the source/status cases into dropdowns and displays their French values.
-- Owner is added only when show_owner=true; choices come from User records and show email.
-- configureOptions binds the form to Lead, defaults owner dropdown to hidden, and requires show_owner to be boolean.
-- Symfony Forms are present, but explicit Assert\NotBlank, Assert\Email, length and other business constraints are still missing.
+- buildForm() creates name, email, phone, company, source and status fields. Each field has explicit limits and validation rules; optional contact details can be blank, but an entered email must be valid.
+- EnumType builds the allowed source/status dropdowns from PHP enums.
+- Only admins get the owner selector. Its choices are filtered to ROLE_COMMERCIAL users; commercial users do not send an owner field and their controller always assigns themselves.
+- configureOptions() binds the form to Lead and declares show_owner as a boolean.
+- Lead entity constraints repeat key checks on the data object, so validation does not depend only on browser HTML attributes.
 
 ### src/Repository/LeadRepository.php
 
@@ -314,19 +331,13 @@ Repository is the database query layer. Controllers call it; Twig should not que
 - findRecentVisible() joins owner, orders newest first, limits the count, and restricts commercial users to their leads.
 - findVisible() joins owner, orders newest first, adds owner scope for non-admins, optionally searches name/company, and optionally filters status.
 
-**Important security bug:** current search condition is written as
+The owner condition is added first for a commercial. Search is then grouped as one condition:
 
-    name matches search OR company matches search
+    owner = current user AND (name matches search OR company matches search)
 
-and is added beside the owner filter without parentheses. AND has higher precedence than OR, so a commercial query can effectively become
+The parentheses matter because AND has higher precedence than OR. Without parentheses, a company match from another owner could escape the owner check. findVisible() now groups name and company alternatives inside one condition.
 
-    (owner is current user AND name matches) OR (company matches)
-
-The last branch may expose another commercial's lead when its company matches. Group the search alternatives:
-
-    $query->andWhere('(LOWER(lead.name) LIKE :search OR LOWER(lead.company) LIKE :search)')
-
-Do not claim that commercial search is fully isolated until this is fixed and verified. This is the most important current security gap.
+The query was exercised against an isolated SQLite database with two commercial users and same-company leads: searching their shared company returned only the signed-in commercial's lead, and searching the other lead's name returned zero. Admin search remains global because admins do not receive the owner condition.
 
 ### src/Repository/UserRepository.php
 
@@ -334,17 +345,17 @@ Extends Doctrine's User repository. Implements PasswordUpgraderInterface so Symf
 
 ### src/Repository/InteractionRepository.php
 
-A generic Doctrine repository for Interaction. It has no custom queries; no interaction interface has been implemented.
+A generic Doctrine repository for Interaction. The detail page uses the entity collection ordered by newest interaction first, so no custom query is currently needed.
 
 ### src/Security/Voter/LeadVoter.php
 
-- VIEW, EDIT and DELETE are permission names passed by controllers.
+- VIEW, EDIT, DELETE and INTERACT are permission names passed by controllers.
 - supports() accepts only a Lead subject and one of those attributes.
 - voteOnAttribute() reads the current account from Symfony's token.
 - Missing user or wrong subject returns false.
-- ROLE_ADMIN always passes.
-- Other users pass only if the lead owner id equals their own id.
-- This protects a known record by id; it does not filter list/search results. Repository owner scoping is also required.
+- ROLE_ADMIN always passes. Other users pass only if the lead owner id equals their own id.
+- INTERACT uses the same owner decision, so create/delete interaction routes cannot be used for another commercial's lead.
+- This voter protects a known lead id. Repository owner filtering separately limits list/search results.
 
 ### src/Command/CreateUserCommand.php
 
@@ -356,7 +367,7 @@ A generic Doctrine repository for Interaction. It has no custom queries; no inte
 - askHidden() reads a password without echo. Minimum length is 12.
 - User roles are set, password is hashed, entity is persisted and flushed.
 - Return codes distinguish success, invalid input and existing-account failure.
-- This command creates accounts, but it is not the web admin user-management module.
+- This command remains a safe CLI way to create an account. AdminUserController now supplies the browser-based account-management module.
 
 ## 7. Twig templates
 
@@ -364,11 +375,11 @@ Twig expressions in double braces print values; percent-brace tags run loops/con
 
 ### templates/base.html.twig
 
-Defines HTML language/viewport/title. An early inline script reads mini-crm-theme from localStorage and sets data-theme before paint. Bootstrap comes from CDN, while app.css and theme.js are local. Header changes based on app.user. Route names generate URLs. Theme button has moon/sun SVG and accessible screen-reader label. The body block is where child page markup goes.
+Defines HTML language/viewport/title. An early inline script reads mini-crm-theme from localStorage and sets data-theme before paint. Bootstrap comes from CDN, while app.css and theme.js are local. Header changes based on app.user; admins also see Utilisateurs, while signed-out visitors see Connexion and Inscription. Flash messages display one-request success/error feedback. Route names generate URLs. Theme button has moon/sun SVG and accessible screen-reader label. The body block is where child page markup goes.
 
 ### templates/security/login.html.twig
 
-Extends base. Displays error only if provided. Email uses last_username; password is not repopulated. Hidden authenticate CSRF token protects login; submit sends credentials to the Security firewall.
+Extends base. Displays login errors without repopulating the password. The hidden authenticate CSRF token protects login. A link leads to account registration. Registration is open to visitors but its controller always assigns ROLE_COMMERCIAL; no public form field can grant administrator access.
 
 ### templates/home/index.html.twig
 
@@ -392,7 +403,7 @@ Sends POST to the lead delete route, includes a CSRF token scoped to that id, an
 
 ### templates/lead/show.html.twig
 
-Displays one lead's name, company, status, email, phone, source, owner and created date. It links back, to edit and to delete. There is no interaction history here yet.
+Displays one authorized lead's details and its interaction history. History entries are newest first. Each item shows type, date and escaped description, with a CSRF-protected delete form. The add link opens the nested route /leads/{lead}/interactions/new; the controller checks lead ownership before rendering or saving.
 
 ## 8. Theme JavaScript and CSS
 
@@ -446,7 +457,7 @@ Autowiring/autoconfiguration means Symfony supplies typed dependencies and regis
 
 ### config/packages/security.yaml
 
-password_hashers selects automatic password hashing. app_user_provider reloads a User by email. dev firewall excludes profiler/static paths. main firewall configures lazy session security, form login and logout. Access control makes /login public and every other path require ROLE_USER. Voter/controller checks then decide access to a specific record.
+password_hashers selects automatic password hashing. app_user_provider reloads a User by email. dev firewall excludes profiler/static paths. main firewall configures lazy session security, form login and logout. Access control makes /login and /register public, then requires ROLE_USER everywhere else. AdminUserController requires ROLE_ADMIN. Voter/controller checks decide access to individual records.
 
 ### config/packages/doctrine.yaml
 
@@ -458,7 +469,7 @@ Loads Twig templates and uses Bootstrap 5 form theme to render Symfony form fiel
 
 ### config/packages/framework.yaml, csrf.yaml, validator.yaml
 
-Framework config supplies APP_SECRET and sessions. CSRF config enables token protection for forms/login/logout. Validator framework is enabled, though actual field constraints still need to be added.
+Framework config supplies APP_SECRET and sessions. CSRF config enables token protection for forms/login/logout. Validator framework is enabled; entity attributes and explicit form-field constraints validate names, email syntax, lengths, passwords, interaction text/date and required relations.
 
 ### config/packages/doctrine_migrations.yaml
 
@@ -486,37 +497,40 @@ assets/vendor is old/generated frontend content; current pages use public/css/ap
 
 ## 11. Does the current project meet the cahier des charges?
 
-Short answer: it meets the core architecture and much of prospect management, but **it does not meet the entire cahier yet**. The architecture plan describes features beyond the running code.
+Short answer: the implemented app covers the cahier's core modules: authentication and safe signup, prospect management, role-based visibility, interactions, dashboard statistics, and admin user management. The table separates implemented features from checks not demonstrated by an automated suite.
 
 | Requirement | Current state | Assessment |
 |---|---|---|
-| PHP/Symfony, MySQL/MariaDB, Doctrine, Twig, Bootstrap | Installed/configured | Meets |
+| PHP/Symfony, MySQL/MariaDB, Doctrine, Twig, Bootstrap | Installed and configured | Meets |
 | MVC architecture | Controllers, entities/repositories, Twig views | Meets |
-| Email/password login and logout | Symfony firewall, user provider, hashed passwords | Mostly meets |
-| Private routes and role checks | Login public, other paths require ROLE_USER; admin/commercial role logic | Mostly meets |
-| Prospect create/list/detail/edit/delete | Routes/templates exist; delete POST has CSRF | Core CRUD meets |
+| Email/password login and logout | Symfony firewall, user provider, hashed passwords | Meets |
+| Public account registration | Login page links to signup; controller always creates ROLE_COMMERCIAL | Meets safely |
+| Private routes and role checks | Authenticated routes require ROLE_USER; admin routes require ROLE_ADMIN | Meets |
+| Prospect create/list/detail/edit/delete | CRUD routes, forms and templates; POST delete has CSRF | Meets |
 | Source/status controlled choices | Backed enums and dropdowns | Meets |
-| Prospect assigned to commercial | Admin can select; commercial forced to self | Meets |
-| Search by name/company | Implemented, but missing parentheses lets OR escape owner filter | **Security defect; does not fully meet** |
-| Status filter | Implemented | Meets |
-| Commercial sees only their prospects | Scoped queries and voter exist, but search bug may leak company matches | **Partial until fixed** |
-| Admin global view | Repository/voter allow admin scope | Meets |
-| Dashboard total and four status statistics | Query counts every status; bento pipeline displays counts | Meets statistic goal |
-| Interactions add/view/delete | Entity/enum/relation only; no form/controller/route/UI | **Not met** |
-| Admin manages user accounts | CLI can create users; no user-management web pages | **Not met** |
-| Server-side validation | Forms and validator package exist, but explicit Assert rules are missing | **Partial** |
-| Tests for roles, CRUD and filters | PHPUnit config only; tests directory has bootstrap but no feature tests | Not demonstrated |
+| Prospect assigned to a commercial | Admin selector offers only commercial users; commercial is forced to self | Meets |
+| Search by name/company | Grouped alternatives stay inside the commercial owner filter | Meets; isolated owner search check passed |
+| Status filter | Implemented with LeadStatus enum | Meets |
+| Commercial sees only assigned prospects | Repository query scope and LeadVoter ownership checks | Meets for implemented routes |
+| Admin global view | Repository and voter permit global admin scope | Meets |
+| Dashboard counts | Total and four status counts are calculated from saved leads | Meets |
+| Interactions add/view/delete | Nested create/delete routes, history on lead detail, CSRF and owner checks | Meets |
+| Admin user management | Admin-only list/create/edit/delete with account safeguards | Meets |
+| Server-side validation | Entity and field constraints, email uniqueness, repeated/length-checked passwords | Meets core data rules |
+| Automated feature-test suite | Tests folder has bootstrap but no automated feature cases | Not demonstrated |
 
-### Fix/completion priorities
+### Verification and current environment note
 
-1. Correct LeadRepository search grouping so owner filtering applies to both name and company matches. Verify with two commercial users and overlapping company search.
-2. Implement interaction create/read/delete UI and protect each action using parent lead ownership.
-3. Add admin-only user list/create/edit/delete pages or equivalent administration workflow.
-4. Add explicit Symfony validation constraints: required name, optional-but-valid email, field lengths and other policy.
-5. Add functional tests for permissions, search/filter, CRUD, CSRF and interactions.
+- PHP syntax checks passed for the changed PHP classes.
+- Symfony reports all 17 Twig files valid.
+- Symfony route discovery lists registration, interaction, and admin routes.
+- A temporary SQLite-backed repository check used two commercial users and two same-company leads. Company search returned only the current user's lead; searching the other user's name returned no result. The transaction was rolled back.
+- An isolated registration request check confirmed GET /register returns a page and a same-origin CSRF-protected POST creates a hashed commercial account and redirects to login. The database was in memory.
+- Invalid signup data (blank name, malformed email, short password) was rejected by server-side constraints.
+- A direct LeadVoter check allowed INTERACT for the commercial's own lead and denied another user's lead.
+- Doctrine mapping validation passed. Live database schema validation could not connect in this run: the project configuration expects MariaDB on port 3307, and there was no listener there. A separate MySQL process was listening on 3306. Start XAMPP MariaDB on the configured port before using database-backed screens.
 
-A defense should explain the current state honestly: “The prospect workflow, roles, dashboard and data model are in place; interaction screens, user administration, complete validation and tests are remaining.” Do not say the planned parts are already implemented.
-
+No permanent verification rows were added.
 ## 12. Key concepts to explain in your own words
 
 - Route: a URL/method mapped to an action.
@@ -531,4 +545,24 @@ A defense should explain the current state honestly: “The prospect workflow, r
 - Enum: fixed set of allowed PHP values.
 - CSRF token: proves a form submission was rendered by this app/session.
 - Autowiring: Symfony automatically injects services based on type hints.
+### New server-side flows: controllers and forms
 
+#### RegistrationController.php
+
+The route is GET/POST /register. GET constructs a new User and UserType with show_role=false, so there is no role control in public signup. On valid POST, the controller sets ROLE_COMMERCIAL in server code, hashes the plain password with Symfony's configured hasher, saves the User, flashes success and redirects to login. Submitted form data cannot grant administrator access.
+
+#### InteractionController.php
+
+The class route prefixes both endpoints with /leads/{lead}/interactions. For new(), Symfony resolves the Lead, then denyAccessUnlessGranted(LeadVoter::INTERACT, $lead) runs before the form is rendered or handled. Valid data is connected through $lead->addInteraction($interaction), persisted and flushed. For delete(), it checks the same lead permission, verifies the interaction's lead id equals the nested lead id, validates its CSRF token, then removes it. This prevents changing the URL to delete an interaction from another prospect.
+
+#### AdminUserController.php
+
+The class-level IsGranted ROLE_ADMIN protects every action. index() renders accounts and assigned-prospect counts. new() validates identity, role and password, hashes the password and saves. edit() changes name, email, role or optional password; a repeated password field must match. It blocks self-edit and demotion of the last admin. delete() accepts POST only, validates a per-user CSRF token, blocks self-deletion and last-admin deletion, and requires reassignment of a user's prospects before deletion.
+
+#### InteractionFormType.php
+
+EnumType limits interaction type to Appel, E-mail or Réunion. DateTimeType uses one HTML date/time input and converts it to DateTimeImmutable. The text area has a server-side NotBlank rule and a 5000-character maximum. These constraints run server-side even if a client removes HTML attributes.
+
+#### UserType.php
+
+Name and email enforce required values, lengths and email format. UniqueEntity on User prevents duplicate account emails. show_role controls whether the admin-only role selector exists. require_password distinguishes signup/create from edit: creation requires a 12–4096 character password and confirmation; edit leaves the existing password untouched when blank and validates a supplied replacement before hashing it. The password field is unmapped, so plain text is never copied into User::$password.

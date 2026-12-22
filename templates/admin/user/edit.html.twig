@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier {{ user.name }} | Mini-CRM{% endblock %}
+
+{% block body %}
+    <main class="container narrow">
+        <p class="eyebrow">Administration</p>
+        <h1>Modifier un utilisateur</h1>
+        <p class="page-intro">Laissez les champs du nouveau mot de passe vides pour conserver le mot de passe actuel.</p>
+        <section class="detail-card">{{ include('admin/user/_form.html.twig', {button_label: 'Enregistrer'}) }}</section>
+    </main>
+{% endblock %}

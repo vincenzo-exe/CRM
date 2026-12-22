@@ -1,0 +1,4 @@
+<form class="delete-form compact-delete" method="post" action="{{ path('app_interaction_delete', {lead: lead.id, interaction: interaction.id}) }}" onsubmit="return confirm('Supprimer cet échange ?');">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete-interaction' ~ interaction.id) }}">
+    <button class="button button-danger button-small" type="submit">Supprimer</button>
+</form>

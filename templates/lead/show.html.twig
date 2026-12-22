@@ -21,7 +21,29 @@
         <div class="actions">
             <a class="button" href="{{ path('app_lead_index') }}">Retour à la liste</a>
             <a class="button primary" href="{{ path('app_lead_edit', {id: lead.id}) }}">Modifier</a>
+            <a class="button" href="{{ path('app_interaction_new', {lead: lead.id}) }}">Ajouter un échange</a>
             {{ include('lead/_delete_form.html.twig') }}
         </div>
+        <section class="section-block">
+            <div class="section-heading">
+                <div><p class="eyebrow">Suivi commercial</p><h2>Historique des échanges</h2></div>
+                <span class="pipeline-total">{{ lead.interactions|length }}</span>
+            </div>
+            {% if lead.interactions is empty %}
+                <div class="detail-card empty-state"><p>Aucun échange enregistré pour ce prospect.</p><a href="{{ path('app_interaction_new', {lead: lead.id}) }}">Ajouter le premier échange</a></div>
+            {% else %}
+                <div class="interaction-list">
+                    {% for interaction in lead.interactions %}
+                        <article class="interaction-card">
+                            <div class="interaction-heading">
+                                <div><span class="status">{{ interaction.type.value }}</span><time datetime="{{ interaction.interactionDate|date('c') }}">{{ interaction.interactionDate|date('d/m/Y à H:i') }}</time></div>
+                                {{ include('interaction/_delete_form.html.twig', {lead: lead, interaction: interaction}) }}
+                            </div>
+                            <p>{{ interaction.description }}</p>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
     </main>
 {% endblock %}

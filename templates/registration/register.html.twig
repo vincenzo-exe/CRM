@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer un compte | Mini-CRM{% endblock %}
+
+{% block body %}
+    <main class="container narrow">
+        <p class="eyebrow">Rejoindre Mini-CRM</p>
+        <h1>Créer un compte</h1>
+        <p class="page-intro">L’inscription publique crée un compte commercial. Un administrateur pourra vous attribuer un autre rôle si nécessaire.</p>
+        <section class="detail-card">
+            {{ form_start(form, {attr: {class: 'lead-form'}}) }}
+                {{ form_widget(form) }}
+                <div class="form-actions">
+                    <button class="button primary" type="submit">Créer mon compte</button>
+                </div>
+            {{ form_end(form) }}
+        </section>
+        <p class="auth-switch">Vous avez déjà un compte ? <a href="{{ path('app_login') }}">Se connecter</a></p>
+    </main>
+{% endblock %}

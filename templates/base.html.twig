@@ -13,7 +13,7 @@
         }
     </script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/app.css?v=4">
+    <link rel="stylesheet" href="/css/app.css?v=5">
     <script src="/js/theme.js?v=3" defer></script>
 </head>
 <body>
@@ -23,10 +23,14 @@
             {% if app.user %}
                 <a href="{{ path('app_home') }}">Accueil</a>
                 <a href="{{ path('app_lead_index') }}">Prospects</a>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('admin_user_index') }}">Utilisateurs</a>
+                {% endif %}
                 <span class="account">{{ app.user.name }}</span>
                 <a href="{{ path('app_logout') }}">Déconnexion</a>
             {% else %}
                 <a href="{{ path('app_login') }}">Connexion</a>
+                <a href="{{ path('app_register') }}">Inscription</a>
             {% endif %}
             <button class="theme-toggle" type="button" data-theme-toggle aria-label="Activer le thème sombre" aria-pressed="false">
                 <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.6 8.6 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"/></svg>
@@ -35,7 +39,11 @@
             </button>
         </nav>
     </header>
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="flash flash-{{ type }}" role="status">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
     {% block body %}{% endblock %}
 </body>
 </html>
-

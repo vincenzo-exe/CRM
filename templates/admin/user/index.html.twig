@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Utilisateurs | Mini-CRM{% endblock %}
+
+{% block body %}
+    <main class="container">
+        <p class="eyebrow">Administration</p>
+        <div class="page-heading">
+            <div><h1>Utilisateurs</h1><p>Comptes et rôles autorisés à utiliser Mini-CRM.</p></div>
+            <a class="button primary" href="{{ path('admin_user_new') }}">Ajouter un utilisateur</a>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Prospects affectés</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td>{{ user.name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td><span class="status">{{ 'ROLE_ADMIN' in user.roles ? 'Administrateur' : 'Commercial' }}</span></td>
+                        <td>{{ user.leads|length }}</td>
+                        <td class="table-actions">
+                            {% if user.id != app.user.id %}
+                                <a class="button button-small" href="{{ path('admin_user_edit', {id: user.id}) }}">Modifier</a>
+                                {{ include('admin/user/_delete_form.html.twig', {user: user}) }}
+                            {% else %}
+                                <span class="muted">Compte connecté</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="empty-cell">Aucun utilisateur trouvé.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+{% endblock %}

@@ -1,0 +1,7 @@
+{{ form_start(form, {attr: {class: 'lead-form'}}) }}
+    {{ form_widget(form) }}
+    <div class="form-actions">
+        <button class="button primary" type="submit">{{ button_label|default('Enregistrer') }}</button>
+        <a class="button" href="{{ path('admin_user_index') }}">Annuler</a>
+    </div>
+{{ form_end(form) }}

@@ -6,8 +6,8 @@ Le Mini-CRM centralise les prospects, leur affectation aux commerciaux et l'hist
 
 Ce document transforme les exigences du cahier des charges en une architecture Symfony et en un plan de réalisation ordonné. Les choix techniques détaillés ci-dessous (Enums PHP, Voter, services dédiés, suppression en cascade) sont des propositions d'implémentation destinées à rendre les règles explicites.
 
+#.\.tools\symfony.exe server:start --no-tls --port=8000
 ## 2. Architecture logique
-
 L'application suit MVC avec une séparation simple des responsabilités :
 
 ```mermaid
